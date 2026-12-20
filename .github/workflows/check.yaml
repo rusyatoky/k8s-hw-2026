@@ -14,6 +14,8 @@ jobs:
           mkdir -p ~/.kube
           sudo cat /etc/rancher/k3s/k3s.yaml > ~/.kube/config
           chmod 600 ~/.kube/config
+          export KUBECONFIG="$HOME/.kube/config"
+          echo "KUBECONFIG=$KUBECONFIG" >> "$GITHUB_ENV"
           kubectl wait --for=condition=Ready node --all --timeout=120s
           sudo apt-get update -qq
           sudo apt-get install -y -qq xterm xvfb xdotool imagemagick
@@ -28,9 +30,17 @@ jobs:
           Xvfb :90 -screen 0 1700x1070x24 &
           sleep 1
           export PS1='$ '
+          export PROMPT_COMMAND='touch /tmp/notes-prompt'
           xterm -geometry 142x48+0+0 -fa 'DejaVu Sans Mono' -fs 13 -e bash --noprofile --norc -i &
           sleep 1
-          typecmd() { xdotool type --clearmodifiers --delay 1 "$1"; xdotool key Return; }
+          win=$(xdotool search --sync --class XTerm | tail -1)
+          xdotool windowfocus "$win"
+          typecmd() {
+            timeout 320 bash -c 'until test -f /tmp/notes-prompt; do sleep .2; done'
+            rm -f /tmp/notes-prompt
+            xdotool type --clearmodifiers --delay 1 "$1"
+            xdotool key Return
+          }
           typecmd 'kubectl apply -f k8s/minio-service.yaml'
           typecmd 'kubectl apply -f k8s/minio.yaml'
           typecmd 'kubectl rollout status sts/minio --timeout=5m'
