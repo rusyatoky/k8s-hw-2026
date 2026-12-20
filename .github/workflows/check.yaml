@@ -25,7 +25,7 @@ jobs:
           sed '/^kubectl apply -f k8s\/minio-service.yaml/,$d' create.sh > prepare.sh
           bash prepare.sh
           export DISPLAY=:90
-          Xvfb :90 -screen 0 1700x1070x24 &
+          Xvfb :90 -screen 0 1900x1400x24 &
           sleep 1
           cat > /tmp/notes-demo <<'DEMO'
           set -e
@@ -57,7 +57,7 @@ jobs:
           touch /tmp/notes-ok
           sleep 60
           DEMO
-          xterm -geometry 142x48+0+0 -fa "DejaVu Sans Mono" -fs 13 -e bash /tmp/notes-demo &
+          xterm -geometry 160x65+0+0 -fa "DejaVu Sans Mono" -fs 13 -e bash /tmp/notes-demo &
           term=$!
           for i in {1..300}; do
             test ! -f /tmp/notes-ok || break

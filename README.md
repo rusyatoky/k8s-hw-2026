@@ -60,3 +60,5 @@
 Для входа в консоль выполните `kubectl port-forward svc/minio 9001:9001` и откройте http://localhost:9001. Логин `student`. Пароль можно посмотреть командой `kubectl get secret notes-minio-login -o jsonpath='{.data.MINIO_ROOT_PASSWORD}' | base64 -d`.
 
 Образ MinIO взят из публичного зеркала `mttjsc/minio`. В манифесте закреплён digest версии `RELEASE.2025-04-22T22-12-26Z`.
+
+Проверка проведена в Linux на K3s через GitHub Actions. На скриншотах показаны команды проверки и содержимое бакета после пересоздания Pod. Для доступа к API по адресу localhost:7272 скрипт запускает port-forward. NodePort сервиса 30727.
