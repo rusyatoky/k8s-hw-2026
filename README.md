@@ -53,7 +53,15 @@
 
 ## Конспекты
 
-На одном Linux-узле с Docker и K3s выполните `./create.sh`. Нужны доступ к Docker, настроенный kubectl и curl версии 7.87 или новее.
+На Linux с Docker и K3s выполните `./create.sh`. Нужны доступ к Docker, настроенный kubectl и curl версии 7.87 или новее.
+
+Для NodePort 7272 нужно расширить стандартный диапазон портов K3s. В `/etc/rancher/k3s/config.yaml` добавить
+
+```yaml
+service-node-port-range: "7000-32767"
+```
+
+Перезапустить K3s командой `sudo systemctl restart k3s`.
 
 `./write.sh ./lecture.txt` загружает конспект в бакет `notes`. Имя объекта совпадает с именем файла. После `./stop_minio.sh` скачайте его командой `./read.sh lecture.txt`. Результат появится в `downloads/lecture.txt`.
 
@@ -61,4 +69,4 @@
 
 Образ MinIO взят из публичного зеркала `mttjsc/minio`. В манифесте закреплён digest версии `RELEASE.2025-04-22T22-12-26Z`.
 
-Проверка проведена в Linux на K3s через GitHub Actions. На скриншотах показаны команды проверки и содержимое бакета после пересоздания Pod. Для доступа к API по адресу localhost:7272 скрипт запускает port-forward. NodePort сервиса 30727.
+Проверка проведена в Linux на K3s через GitHub Actions. На скриншотах показаны команды проверки и содержимое бакета после пересоздания Pod. Запросы к серверу идут через NodePort 7272.

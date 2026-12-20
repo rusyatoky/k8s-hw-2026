@@ -9,4 +9,4 @@ spec:
   ports:
     - port: 7272
       targetPort: 8080
-      nodePort: 30727
+      nodePort: 7272

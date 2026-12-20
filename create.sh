@@ -27,17 +27,5 @@ kubectl apply -f k8s/minio.yaml
 kubectl rollout status statefulset/minio --timeout=5m
 kubectl apply -f k8s/pod.yaml
 kubectl apply -f k8s/notes-service.yaml
+kubectl rollout restart deployment/notes
 kubectl rollout status deployment/notes --timeout=3m
-
-# NodePort находится в стандартном диапазоне портов, для localhost делаем port-forward.
-if ! curl -sS -o /dev/null http://localhost:7272/notes; then
-    nohup kubectl port-forward svc/notes 7272:7272 > /tmp/notes-port.log 2>&1 < /dev/null &
-    for i in {1..20}; do
-        if curl -s -o /dev/null http://localhost:7272/notes; then
-            exit 0
-        fi
-        sleep 1
-    done
-    cat /tmp/notes-port.log >&2
-    exit 1
-fi
