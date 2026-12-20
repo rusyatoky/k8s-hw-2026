@@ -1,7 +1,7 @@
 name: Check notes on K3s
 on: [push]
 permissions:
-  contents: read
+  contents: write
 jobs:
   check:
     runs-on: ubuntu-24.04
@@ -29,35 +29,41 @@ jobs:
           export DISPLAY=:90
           Xvfb :90 -screen 0 1700x1070x24 &
           sleep 1
-          export PS1='$ '
-          export PROMPT_COMMAND='touch /tmp/notes-prompt'
-          xterm -geometry 142x48+0+0 -fa 'DejaVu Sans Mono' -fs 13 -e bash --noprofile --norc -i &
-          sleep 1
-          win=$(xdotool search --sync --class XTerm | tail -1)
-          xdotool windowfocus "$win"
-          typecmd() {
-            timeout 320 bash -c 'until test -f /tmp/notes-prompt; do sleep .2; done'
-            rm -f /tmp/notes-prompt
-            xdotool type --clearmodifiers --delay 1 "$1"
-            xdotool key Return
-          }
-          typecmd 'kubectl apply -f k8s/minio-service.yaml'
-          typecmd 'kubectl apply -f k8s/minio.yaml'
-          typecmd 'kubectl rollout status sts/minio --timeout=5m'
-          typecmd 'kubectl apply -f k8s/pod.yaml'
-          typecmd 'kubectl apply -f k8s/notes-service.yaml'
-          typecmd 'kubectl rollout status deploy/notes --timeout=3m'
-          typecmd 'kubectl get pods'
-          typecmd 'echo "Local Path Provisioner creates the volume." > lecture.txt'
-          typecmd './write.sh lecture.txt'
-          typecmd 'pv=$(kubectl get pvc data-minio-0 -o jsonpath="{.spec.volumeName}")'
-          typecmd 'dir=$(kubectl get pv "$pv" -o jsonpath="{.spec.hostPath.path}{.spec.local.path}")'
-          typecmd 'sudo ls -a "$dir" && sudo ls "$dir/notes"'
-          typecmd 'kubectl delete pod minio-0'
-          typecmd 'kubectl rollout status sts/minio --timeout=3m'
-          typecmd 'kubectl get pods'
-          typecmd './read.sh lecture.txt && cmp lecture.txt downloads/lecture.txt && echo "Files match" && touch /tmp/notes-ok'
-          for i in {1..125}; do test ! -f /tmp/notes-ok || break; sleep 4; done
+          cat > /tmp/notes-demo <<'DEMO'
+          set -e
+          exec > >(tee /tmp/notes-log) 2>&1
+          PS4='$ '
+          set -x
+          kubectl apply -f k8s/minio-service.yaml
+          kubectl apply -f k8s/minio.yaml
+          kubectl rollout status sts/minio --timeout=5m
+          kubectl apply -f k8s/pod.yaml
+          kubectl apply -f k8s/notes-service.yaml
+          kubectl rollout status deploy/notes --timeout=3m
+          kubectl get pods
+          echo "Local Path Provisioner creates the volume." > lecture.txt
+          ./write.sh lecture.txt
+          pv=$(kubectl get pvc data-minio-0 -o jsonpath="{.spec.volumeName}")
+          dir=$(kubectl get pv "$pv" -o jsonpath="{.spec.hostPath.path}{.spec.local.path}")
+          sudo ls -a "$dir" && sudo ls "$dir/notes"
+          kubectl delete pod minio-0
+          kubectl rollout status sts/minio --timeout=3m
+          kubectl get pods
+          ./read.sh lecture.txt
+          cmp lecture.txt downloads/lecture.txt
+          echo "Files match"
+          set +x
+          touch /tmp/notes-ok
+          sleep 60
+          DEMO
+          xterm -geometry 142x48+0+0 -fa "DejaVu Sans Mono" -fs 13 -e bash /tmp/notes-demo &
+          term=$!
+          for i in {1..300}; do
+            test ! -f /tmp/notes-ok || break
+            kill -0 "$term" 2>/dev/null || break
+            sleep 2
+          done
+          cat /tmp/notes-log || true
           kubectl get pods
           kubectl get events --sort-by=.lastTimestamp | tail -15
           test -f /tmp/notes-ok
@@ -70,3 +76,15 @@ jobs:
         with:
           name: screenshots
           path: screenshots/*.png
+      - name: Save screenshots in the test branch
+        run: |
+          git add screenshots/1.png screenshots/2.png
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Скриншоты проверки"
+          git push origin HEAD:test-notes
+      - name: Check script entry points
+        run: |
+          ./create.sh
+          ./write.sh lecture.txt
+          ./stop_minio.sh
+          ./read.sh lecture.txt
+          cmp lecture.txt downloads/lecture.txt

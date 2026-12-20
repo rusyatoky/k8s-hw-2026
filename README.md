@@ -58,3 +58,5 @@
 `./write.sh ./lecture.txt` загружает конспект в бакет `notes`. Имя объекта совпадает с именем файла. После `./stop_minio.sh` скачайте его командой `./read.sh lecture.txt`. Результат появится в `downloads/lecture.txt`.
 
 Для входа в консоль выполните `kubectl port-forward svc/minio 9001:9001` и откройте http://localhost:9001. Логин `student`. Пароль можно посмотреть командой `kubectl get secret notes-minio-login -o jsonpath='{.data.MINIO_ROOT_PASSWORD}' | base64 -d`.
+
+Образ MinIO взят из публичного зеркала `mttjsc/minio`. В манифесте закреплён digest версии `RELEASE.2025-04-22T22-12-26Z`.
