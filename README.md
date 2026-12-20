@@ -63,10 +63,41 @@ service-node-port-range: "7000-32767"
 
 Перезапустить K3s командой `sudo systemctl restart k3s`.
 
-`./write.sh ./lecture.txt` загружает конспект в бакет `notes`. Имя объекта совпадает с именем файла. После `./stop_minio.sh` скачайте его командой `./read.sh lecture.txt`. Результат появится в `downloads/lecture.txt`.
+`./write.sh ./lecture.txt` загружает конспект в бакет `notes`. Имя объекта совпадает с именем файла. После `./stop_minio.sh` скачайте его командой `./read.sh lecture.txt`. Результат появится в `downloads/lecture.txt`. При скачивании сервер читает файл целиком в память, поэтому приложение рассчитано на обычные учебные конспекты.
 
 Для входа в консоль выполните `kubectl port-forward svc/minio 9001:9001` и откройте http://localhost:9001. Логин `student`. Пароль можно посмотреть командой `kubectl get secret notes-minio-login -o jsonpath='{.data.MINIO_ROOT_PASSWORD}' | base64 -d`.
 
 Образ MinIO взят из публичного зеркала `mttjsc/minio`. В манифесте закреплён digest версии `RELEASE.2025-04-22T22-12-26Z`.
 
 Проверка проведена в Linux на K3s через GitHub Actions. На скриншотах показаны команды проверки и содержимое бакета после пересоздания Pod. Запросы к серверу идут через NodePort 7272.
+
+### Проверка
+
+Для проверки вручную сначала нужно собрать образ, запустить registry и создать secret командами из начала `create.sh`. Затем по очереди выполнить
+
+```bash
+kubectl apply -f k8s/minio-service.yaml
+kubectl apply -f k8s/minio.yaml
+kubectl rollout status statefulset/minio
+kubectl apply -f k8s/pod.yaml
+kubectl apply -f k8s/notes-service.yaml
+kubectl rollout status deployment/notes
+kubectl get pods
+
+echo "Конспект лекции" > lecture.txt
+./write.sh lecture.txt
+
+pv=$(kubectl get pvc data-minio-0 -o jsonpath='{.spec.volumeName}')
+dir=$(kubectl get pv "$pv" -o jsonpath='{.spec.hostPath.path}{.spec.local.path}')
+sudo ls "$dir/notes"
+
+kubectl delete pod minio-0
+kubectl rollout status statefulset/minio
+kubectl wait --for=condition=Ready pod/minio-0 --timeout=3m
+kubectl get pods
+
+./read.sh lecture.txt
+cmp lecture.txt downloads/lecture.txt
+```
+
+Команда `cmp` ничего не выводит, если файлы совпадают.

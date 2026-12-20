@@ -33,15 +33,13 @@ def notes():
             abort(404, "Такого конспекта нет")
         raise
 
-    def chunks():
-        try:
-            yield from obj.stream(64 * 1024)
-        finally:
-            obj.close()
-            obj.release_conn()
+    try:
+        data = obj.read()
+    finally:
+        obj.close()
+        obj.release_conn()
 
-    return Response(chunks(), mimetype="application/octet-stream",
-                    headers={"Content-Length": obj.headers["Content-Length"]})
+    return Response(data, mimetype="application/octet-stream")
 
 
 if __name__ == "__main__":

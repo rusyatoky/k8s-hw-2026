@@ -1,14 +1,10 @@
 #!/usr/bin/env bash
-set -euo pipefail
+set -e
 cd "$(dirname "$0")"
 
 image=localhost:5000/notes-server:1
 if ! curl -fsS http://localhost:5000/v2/ >/dev/null 2>&1; then
-    if docker container inspect notes-registry >/dev/null 2>&1; then
-        docker start notes-registry
-    else
-        docker run -d --name notes-registry -p 127.0.0.1:5000:5000 registry:2
-    fi
+    docker start notes-registry 2>/dev/null || docker run -d --name notes-registry -p 127.0.0.1:5000:5000 registry:2
     curl -fsS --retry 15 --retry-connrefused http://localhost:5000/v2/ >/dev/null
 fi
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-set -euo pipefail
+set -e
 
 kubectl delete pod minio-0
 kubectl rollout status statefulset/minio --timeout=3m

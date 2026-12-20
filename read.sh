@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-set -euo pipefail
+set -e
 
 if [[ $# != 1 || -z "$1" || "$1" == */* || "$1" == "." || "$1" == ".." ]]; then
     echo "Использование: ./read.sh <имя файла>" >&2
@@ -7,8 +7,7 @@ if [[ $# != 1 || -z "$1" || "$1" == */* || "$1" == "." || "$1" == ".." ]]; then
 fi
 
 mkdir -p downloads
-temp=$(mktemp downloads/.note.XXXXXX)
-trap 'rm -f -- "$temp"' EXIT
-curl -fsS --get --data-urlencode "name=$1" http://localhost:7272/notes -o "$temp"
+temp="downloads/.note.$$.part"
+curl -fsS --remove-on-error --get --data-urlencode "name=$1" http://localhost:7272/notes -o "$temp"
 mv -- "$temp" "downloads/$1"
 echo "Скачан downloads/$1"
