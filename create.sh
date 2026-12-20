@@ -27,14 +27,17 @@ kubectl apply -f k8s/minio.yaml
 kubectl rollout status statefulset/minio --timeout=5m
 kubectl apply -f k8s/pod.yaml
 kubectl apply -f k8s/notes-service.yaml
-kubectl rollout restart deployment/notes
 kubectl rollout status deployment/notes --timeout=3m
 
-# На узле K3s перенаправляем localhost:7272 в NodePort.
-node_ip=$(kubectl get nodes -o jsonpath='{.items[0].status.addresses[?(@.type=="InternalIP")].address}')
-if docker container inspect notes-port >/dev/null 2>&1; then
-    docker start notes-port
-else
-    docker run -d --name notes-port --network host alpine/socat \
-        TCP4-LISTEN:7272,bind=127.0.0.1,reuseaddr,fork "TCP4:$node_ip:30727"
+# NodePort находится в стандартном диапазоне портов, для localhost делаем port-forward.
+if ! curl -sS -o /dev/null http://localhost:7272/notes; then
+    nohup kubectl port-forward svc/notes 7272:7272 > /tmp/notes-port.log 2>&1 < /dev/null &
+    for i in {1..20}; do
+        if curl -s -o /dev/null http://localhost:7272/notes; then
+            exit 0
+        fi
+        sleep 1
+    done
+    cat /tmp/notes-port.log >&2
+    exit 1
 fi
